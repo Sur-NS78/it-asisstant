@@ -1,0 +1,7 @@
+.venv
+venv/
+__pycache__/
+.env
+helpdesk.db
+app_data.db
+.streamlit_auth.json
