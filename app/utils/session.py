@@ -15,12 +15,7 @@ KEY_RENAME_ID     = "rename_conv_id"
 KEY_SHOW_DELETE   = "show_delete_account"
 
 # ── Cookie Manager ────────────────────────────────────────────────────────
-
-@st.cache_resource
-def get_cookie_manager():
-    return stx.CookieManager()
-
-cookie_manager = get_cookie_manager()
+cookie_manager = stx.CookieManager(key="helpdesk_cookie_manager")
 
 def init_session() -> None:
     """Initialise session keys and restore from cookies if available."""

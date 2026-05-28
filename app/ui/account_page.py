@@ -7,15 +7,14 @@ from app.auth.auth_service import change_password, delete_user, verify_password,
 from app.database.connection import SessionLocal
 from app.utils.session import current_user_id, logout
 
-
 def render_account_settings() -> None:
-    st.markdown("### ⚙️ Account Settings")
-    st.markdown("<hr>", unsafe_allow_html=True)
+    st.markdown("### :material/manage_accounts: Account Settings")
+    st.divider() # Cleaner than HTML <hr>
 
     user_id = current_user_id()
 
     # ── Change password ───────────────────────────────────────────────────
-    with st.expander("🔑 Change Password"):
+    with st.expander(":material/password: Change Password"):
         old_pw  = st.text_input("Current password", type="password", key="old_pw")
         new_pw  = st.text_input("New password (min 6 chars)", type="password", key="new_pw")
         conf_pw = st.text_input("Confirm new password", type="password", key="conf_pw")
@@ -41,23 +40,37 @@ def render_account_settings() -> None:
 
     # ── Danger zone ───────────────────────────────────────────────────────
     st.markdown("<br>", unsafe_allow_html=True)
-    with st.expander("⚠️ Danger Zone"):
+    with st.expander(":material/delete_forever: Delete your account"):
         st.warning(
             "Deleting your account permanently removes all your chats and data. "
-            "This cannot be undone."
+            "This change cannot be reverted."
         )
-        confirm_text = st.text_input(
-            "Type DELETE to confirm", key="delete_confirm_input"
+        
+        # Ask for the password instead of typing "DELETE"
+        del_pw = st.text_input(
+            "Enter your current password to confirm", 
+            type="password", 
+            key="delete_pw_input"
         )
+        
         if st.button("Delete my account", key="delete_account_btn"):
-            if confirm_text.strip() != "DELETE":
-                st.error("Type DELETE exactly to confirm.")
+            if not del_pw:
+                st.error("Please enter your password to confirm deletion.")
             else:
                 db = SessionLocal()
                 try:
-                    delete_user(db, user_id)
+                    user = get_user_by_id(db, user_id)
+                    
+                    # Verify the password against the database hash
+                    if not user or not verify_password(del_pw, user.password_hash):
+                        st.error("Incorrect password. Account deletion aborted.")
+                    else:
+                        # Password is correct, proceed with deletion
+                        delete_user(db, user_id)
+                        
+                        # Call your updated logout function with unique keys
+                        logout() 
+                        st.success("Account deleted. Goodbye!")
+                        st.rerun()
                 finally:
                     db.close()
-                logout()
-                st.success("Account deleted. Goodbye!")
-                st.rerun()

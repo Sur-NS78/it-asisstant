@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import streamlit as st
-
+from app.ui.account_page import render_account_settings
 from app.database.connection import SessionLocal
 from app.services.conversation_service import (
     create_conversation,
@@ -35,16 +35,34 @@ def _fmt_date(dt) -> str:
 
 def render_sidebar() -> None:
     with st.sidebar:
-        st.markdown(
-            f"""
-            <div class="sidebar-user">
-              <div class="sidebar-user-name">👤 {current_username()}</div>
-              <div class="sidebar-user-tag">Enterprise IT Assistant</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        # --- User Profile & Settings Popover ---
+        # Create a layout to put the name and the gear icon side-by-side
+        col1, col2 = st.columns([4, 1], vertical_alignment="center")
+        
+        with col1:
+            username = current_username() or "User"
+            # Render the name and subtitle without emojis
+            st.markdown(
+                f"**{username}**<br>"
+                f"<span style='color:gray; font-size: 0.85em;'>Enterprise IT Assistant</span>", 
+                unsafe_allow_html=True
+            )
+            
+        with col2:
+            # Create a popover button using a native Material gear icon
+            with st.popover("", icon=":material/settings:", use_container_width=True):
+                
+                # Option 1: Route to Account Settings
+                if st.button("Manage Account", icon=":material/manage_accounts:", use_container_width=True):
+                    st.session_state["show_account_page"] = True
+                    st.rerun()
+                
+                # Option 2: Logout (moved here to keep the sidebar ultra-clean)
+                if st.button("Logout", icon=":material/logout:", use_container_width=True, type="primary"):
+                    logout()
+                    st.rerun()
 
+        st.markdown("<hr>", unsafe_allow_html=True)
         # 1. Set main action buttons to type="primary"
         if st.button("＋ New Chat", use_container_width=True, key="new_chat_btn", type="primary"):
             db = SessionLocal()
@@ -139,7 +157,4 @@ def render_sidebar() -> None:
                             st.rerun()
         st.divider()
 
-        # Set logout to primary type
-        if st.button("Logout", use_container_width=True, key="logout_btn", type="primary"):
-            logout()
-            st.rerun()
+        
