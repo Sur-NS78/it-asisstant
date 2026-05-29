@@ -32,7 +32,6 @@ def init_session() -> None:
     
     cm = get_cookie_mgr()
     
-    # 1. PROCESS PENDING COOKIE WRITES (From Login/Logout)
     # This ensures cookies are sent to the browser AFTER the st.rerun() kill-switch
     if "_set_cookie_uid" in st.session_state:
         expire = datetime.datetime.now() + datetime.timedelta(days=30)
