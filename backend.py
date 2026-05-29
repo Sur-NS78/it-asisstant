@@ -270,13 +270,12 @@ def build_vectorstore() -> Chroma:
 
     import shutil
 
-    # FORCE CLEAN REBUILD
     if os.path.exists(CHROMA_DIR):
         shutil.rmtree(CHROMA_DIR, ignore_errors=True)
 
     docs = load_documents_from_sqlite()
 
-    # Remove empty docs
+    
     cleaned_docs = []
 
     for doc in docs:
@@ -405,13 +404,12 @@ def handle_fix_feedback_node(state: AgentState) -> dict:
             "causes": remaining_causes,
             "selected_family_title": state.get("selected_family_title", ""),
         }
-        # Safety: if there are truly no more causes to try, emit a fallback
-        # message so route_after_fix_feedback never ends with a bare "no" output.
+        # Safety: if there are truly no more causes to try, emit a fallback message
         if next_idx >= len(remaining_causes):
             update["messages"] = [AIMessage(content=FALLBACK_MESSAGE)]
         return update
 
-    # Ambiguous
+   
     return {
         "messages": [
             AIMessage(content="Did the fix resolve your issue? Please reply **yes** or **no**.")
@@ -586,8 +584,7 @@ class AgentState(TypedDict):
     current_cause_index: int
     awaiting_cause_answer: bool
 
-    # ── NEW ──────────────────────────────────────────────────────────────────
-    awaiting_fix_feedback: bool   # True after fix delivered; waiting "did it work?"
+    awaiting_fix_feedback: bool  
 # ──────────────────────────────────────────────────────────────────────────────
 # ROUTING FUNCTIONS
 # ──────────────────────────────────────────────────────────────────────────────
@@ -612,7 +609,6 @@ def route_after_retrieve(state: AgentState) -> Literal["select_family", "rewrite
     if not candidates:
         return "fallback" if state.get("rewritten_once") else "rewrite"
 
-    # Build compact context for the grader — top-4 candidates
     compact = "\n".join(
         f"[{i + 1}] title='{c['title']}' | dist={c['reranked_score']:.4f} "
         f"| symptoms='{c.get('symptoms', '')[:100]}'"
@@ -642,10 +638,10 @@ Answer "no" only if ALL candidates are completely unrelated."""
 
 def route_after_select_family(state: AgentState) -> str:
     if state.get("awaiting_disambiguation"):
-        return "end"          # waiting for user to pick a family
+        return "end"          
     if state.get("causes"):
         return "ask_cause"    # auto-selected; causes ready
-    return "end"              # error path — fallback message already set
+    return "end"              
 
 
 def route_after_resolve_family(state: AgentState) -> str:
@@ -660,7 +656,7 @@ def route_after_cause_answer(state):
     if state.get("awaiting_cause_answer"):
         return "end"          # ambiguous — re-prompting
     if state.get("awaiting_fix_feedback"):
-        return "end"          # fix just delivered — wait for feedback  ← NEW
+        return "end"         
     if state.get("causes"):
         return "ask_cause"    # "no" answer — try next cause
     return "end"              # fix delivered or all causes exhausted
@@ -668,7 +664,7 @@ def route_after_fix_feedback(state: AgentState) -> str:
     if state.get("awaiting_fix_feedback"):
         return "end"
 
-    # causes is non-empty iff the family is still being diagnosed.
+    # causes is non-empty if the family is still being diagnosed.
     # ask_cause_node handles: next checkable cause, admin escalation, and fallback.
     if state.get("causes"):
         return "ask_cause"
