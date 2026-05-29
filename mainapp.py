@@ -6,6 +6,7 @@ Run with:
 """
 
 import streamlit as st
+import extra_streamlit_components as stx
 
 # ── Page config (must be first Streamlit call) ────────────────────────────
 st.set_page_config(
@@ -24,7 +25,16 @@ from app.utils.styles import APP_CSS
 from app.ui.account_page import render_account_settings
 # ── One-time DB init ──────────────────────────────────────────────────────
 init_db()
+# 1. Initialize CookieManager ON EVERY RUN so the frontend stays connected
+cookie_manager = stx.CookieManager(key="user_cookie_manager")
+st.session_state["cookie_manager"] = cookie_manager
 
+# 2. The 1-Cycle Delay Fix
+# Halts Python for a fraction of a second on the very first run to let the JS fetch your cookies.
+# (Removed the spinner to prevent a flash of white text on refresh)
+if "cookies_synced" not in st.session_state:
+    st.session_state["cookies_synced"] = True
+    st.stop()
 # ── Inject CSS ────────────────────────────────────────────────────────────
 st.markdown(APP_CSS, unsafe_allow_html=True)
 

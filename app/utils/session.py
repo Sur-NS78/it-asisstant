@@ -14,8 +14,9 @@ KEY_CHAT_MODE     = "chat_mode"
 KEY_RENAME_ID     = "rename_conv_id"  
 KEY_SHOW_DELETE   = "show_delete_account"
 
-# ── Cookie Manager ────────────────────────────────────────────────────────
-cookie_manager = stx.CookieManager(key="helpdesk_cookie_manager")
+def get_cookie_mgr():
+    """Safely retrieves the isolated cookie manager for the current user."""
+    return st.session_state["cookie_manager"]
 
 def init_session() -> None:
     """Initialise session keys and restore from cookies if available."""
@@ -29,16 +30,32 @@ def init_session() -> None:
         "sidebar_expanded": True,
     }
     
-    # 1. Check browser cookies
-    saved_user_id = cookie_manager.get(cookie="helpdesk_uid")
-    saved_username = cookie_manager.get(cookie="helpdesk_uname")
+    cm = get_cookie_mgr()
+    
+    # 1. PROCESS PENDING COOKIE WRITES (From Login/Logout)
+    # This ensures cookies are sent to the browser AFTER the st.rerun() kill-switch
+    if "_set_cookie_uid" in st.session_state:
+        expire = datetime.datetime.now() + datetime.timedelta(days=30)
+        cm.set("helpdesk_uid", st.session_state["_set_cookie_uid"], expires_at=expire, key="set_uid")
+        cm.set("helpdesk_uname", st.session_state["_set_cookie_uname"], expires_at=expire, key="set_uname")
+        del st.session_state["_set_cookie_uid"]
+        del st.session_state["_set_cookie_uname"]
+        
+    if st.session_state.get("_delete_cookie"):
+        cm.delete("helpdesk_uid", key="del_uid")
+        cm.delete("helpdesk_uname", key="del_uname")
+        del st.session_state["_delete_cookie"]
 
-    # 2. Initialize blank Streamlit state
+    # 2. CHECK BROWSER COOKIES
+    saved_user_id = cm.get(cookie="helpdesk_uid")
+    saved_username = cm.get(cookie="helpdesk_uname")
+
+    # 3. INITIALIZE BLANK STATE
     for k, v in defaults.items():
         if k not in st.session_state:
             st.session_state[k] = v
 
-    # 3. If a cookie exists but the RAM session is empty (e.g., user reopened a closed tab)
+    # 4. RESTORE RAM SESSION IF COOKIE EXISTS (e.g., hard refresh)
     if saved_user_id and st.session_state[KEY_USER_ID] is None:
         st.session_state[KEY_USER_ID] = saved_user_id
         st.session_state[KEY_USERNAME] = saved_username
@@ -59,26 +76,23 @@ def active_conv_id() -> str | None:
     return st.session_state.get(KEY_CONV_ID)
 
 def set_user(user_id: str, username: str) -> None:
-    # Save to RAM
+    # Save directly to RAM for instant login
     st.session_state[KEY_USER_ID] = user_id
     st.session_state[KEY_USERNAME] = username
     
-    # Save to Browser Cookie (Expires in 30 days)
-    expire_date = datetime.datetime.now() + datetime.timedelta(days=30)
-    
-    # Add unique keys to prevent Streamlit duplicate component errors
-    cookie_manager.set("helpdesk_uid", user_id, expires_at=expire_date, key="set_uid")
-    cookie_manager.set("helpdesk_uname", username, expires_at=expire_date, key="set_uname")
+    # Queue the browser cookie to be safely written on the next render
+    st.session_state["_set_cookie_uid"] = user_id
+    st.session_state["_set_cookie_uname"] = username
+
 
 def logout() -> None:
-    # Clear RAM
+    # Clear RAM instantly
     for k in (KEY_USER_ID, KEY_USERNAME, KEY_CONV_ID, KEY_CHAT_MODE, KEY_RENAME_ID):
         st.session_state[k] = None
     st.session_state[KEY_CHAT_MODE] = "idle"
     
-    # Delete Browser Cookies with unique keys
-    cookie_manager.delete("helpdesk_uid", key="delete_uid")
-    cookie_manager.delete("helpdesk_uname", key="delete_uname")
+    # Queue the browser cookie to be safely deleted on the next render
+    st.session_state["_delete_cookie"] = True
 def set_active_conv(conv_id: str) -> None:
     st.session_state[KEY_CONV_ID]   = conv_id
     st.session_state[KEY_CHAT_MODE] = "idle"
