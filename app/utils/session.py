@@ -41,8 +41,18 @@ def init_session() -> None:
         del st.session_state["_set_cookie_uname"]
         
     if st.session_state.get("_delete_cookie"):
-        cm.delete("helpdesk_uid", key="del_uid")
-        cm.delete("helpdesk_uname", key="del_uname")
+        # Safely attempt to delete the user ID cookie
+        try:
+            cm.delete("helpdesk_uid", key="del_uid")
+        except KeyError:
+            pass # The cookie is already gone, which is fine!
+            
+        # Safely attempt to delete the username cookie
+        try:
+            cm.delete("helpdesk_uname", key="del_uname")
+        except KeyError:
+            pass 
+            
         del st.session_state["_delete_cookie"]
 
     # 2. CHECK BROWSER COOKIES
