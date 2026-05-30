@@ -41,13 +41,13 @@ def init_session() -> None:
         del st.session_state["_set_cookie_uname"]
         
     if st.session_state.get("_delete_cookie"):
-        # Safely attempt to delete the user ID cookie
+       
         try:
             cm.delete("helpdesk_uid", key="del_uid")
         except KeyError:
-            pass # The cookie is already gone, which is fine!
+            pass #
             
-        # Safely attempt to delete the username cookie
+        
         try:
             cm.delete("helpdesk_uname", key="del_uname")
         except KeyError:
